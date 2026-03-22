@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+{% block title %}Create Event — EventBook{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-7">
+    <div class="mb-4">
+      <a href="/" style="color:var(--text-muted);text-decoration:none;font-size:0.88rem;display:inline-flex;align-items:center;gap:0.3rem;">
+        <i class="bi bi-arrow-left"></i> Back
+      </a>
+      <h2 style="font-family:'Syne',sans-serif;font-weight:800;margin-top:0.5rem;">
+        <i class="bi bi-plus-circle-fill" style="color:var(--primary)"></i> Create New Event
+      </h2>
+    </div>
+    <div class="card p-4">
+      <form method="POST">
+        <div class="mb-3">
+          <label class="form-label"><i class="bi bi-pencil me-1"></i>Event Title</label>
+          <input type="text" name="title" id="event-title" class="form-control" placeholder="e.g. Indore Tech Meetup 2025" required>
+        </div>
+        <div class="mb-1">
+          <label class="form-label"><i class="bi bi-card-text me-1"></i>Description</label>
+        </div>
+        <div class="mb-3" style="position:relative;">
+          <textarea name="description" id="event-description" class="form-control" rows="4" placeholder="Tell people what makes this event special..." required></textarea>
+          <button type="button" id="ai-btn" onclick="generateDescription()"
+            style="position:absolute;bottom:10px;right:10px;background:linear-gradient(135deg,#7C3AED,#4F46E5);border:none;color:white;border-radius:8px;padding:0.3rem 0.8rem;font-size:0.78rem;font-weight:600;cursor:pointer;transition:var(--transition);display:flex;align-items:center;gap:0.3rem;">
+            <span id="ai-btn-text">✨ AI Write</span>
+          </button>
+        </div>
+        <div class="row g-3">
+          <div class="col-md-6 mb-3">
+            <label class="form-label"><i class="bi bi-tag me-1"></i>Category</label>
+            <select name="category" id="event-category" class="form-select">
+              <option>🎵 Music</option>
+              <option>💻 Tech</option>
+              <option>⚽ Sports</option>
+              <option>🍔 Food</option>
+              <option>🎨 Art</option>
+              <option>🌐 General</option>
+            </select>
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label"><i class="bi bi-calendar3 me-1"></i>Date & Time</label>
+            <input type="datetime-local" name="date" class="form-control" required>
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label"><i class="bi bi-currency-rupee me-1"></i>Price (₹) — 0 for free</label>
+            <input type="number" name="price" class="form-control" min="0" value="0">
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label"><i class="bi bi-people me-1"></i>Available Seats</label>
+            <input type="number" name="available_seats" class="form-control" min="1" required>
+          </div>
+        </div>
+        <div class="mb-4">
+          <label class="form-label"><i class="bi bi-building me-1"></i>Venue</label>
+          <select name="venue_id" class="form-select" required>
+            {% for venue in venues %}
+              <option value="{{ venue.id }}">{{ venue.name }} — {{ venue.city }} (cap. {{ venue.total_capacity }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary w-100 py-2">
+          <i class="bi bi-rocket-takeoff me-2"></i>Publish Event
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+async function generateDescription() {
+  const title    = document.getElementById('event-title').value.trim();
+  const category = document.getElementById('event-category').value.replace(/[^\w\s]/gi,'').trim();
+  const btn      = document.getElementById('ai-btn');
+  const btnText  = document.getElementById('ai-btn-text');
+
+  if (!title) { alert('Please enter an event title first!'); return; }
+
+  btnText.textContent = '⏳ Writing...';
+  btn.disabled = true;
+
+  try {
+    const res  = await fetch('/events/ai-description', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ title, category })
+    });
+    const data = await res.json();
+    if (data.description) {
+      const ta = document.getElementById('event-description');
+      ta.value = '';
+      let i = 0;
+      const typing = setInterval(() => {
+        ta.value += data.description[i++];
+        if (i >= data.description.length) clearInterval(typing);
+      }, 18);
+    } else {
+      alert('AI error: ' + (data.error || 'Unknown'));
+    }
+  } catch(e) {
+    alert('Could not reach AI.');
+  } finally {
+    btnText.textContent = '✨ AI Write';
+    btn.disabled = false;
+  }
+}
+</script>
+{% endblock %}

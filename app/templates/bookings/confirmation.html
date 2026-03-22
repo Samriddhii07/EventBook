@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% block title %}Booking Confirmed — EventBook{% endblock %}
+{% block content %}
+<div class="row justify-content-center mt-4">
+  <div class="col-md-6">
+    {% set colors = {'Music':'#FF4D6D','Tech':'#4CC9F0','Food':'#FFB703','Sports':'#06D6A0','Art':'#9B5DE5','General':'#F15BB5'} %}
+    {% set color = colors.get(booking.event.category, '#FF4D6D') %}
+    <div style="background:linear-gradient(135deg,#1a0a2e,var(--surface));border:1px solid var(--border);border-radius:20px;overflow:hidden;margin-bottom:1.5rem;">
+      <div style="height:6px;background:linear-gradient(90deg,{{ color }},var(--accent));"></div>
+      <div class="p-4">
+        <div class="d-flex justify-content-between align-items-start mb-3">
+          <div>
+            <div style="font-size:0.75rem;color:var(--text-muted);letter-spacing:1px;text-transform:uppercase;">Booking Confirmed</div>
+            <h2 style="font-family:'Syne',sans-serif;font-weight:800;margin:0.3rem 0;">🎉 You're In!</h2>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:0.72rem;color:var(--text-muted);">Booking ID</div>
+            <div style="font-family:'Syne',sans-serif;font-size:1.4rem;font-weight:800;color:{{ color }};">#{{ booking.id }}</div>
+          </div>
+        </div>
+        <h3 style="font-family:'Syne',sans-serif;font-weight:700;font-size:1.3rem;margin-bottom:1.2rem;">{{ booking.event.title }}</h3>
+        <div style="border-top:2px dashed rgba(255,255,255,0.1);margin-bottom:1.2rem;"></div>
+        <div class="row g-3 mb-3">
+          <div class="col-6">
+            <div style="font-size:0.72rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:0.2rem;"><i class="bi bi-calendar3 me-1" style="color:var(--primary)"></i>Date</div>
+            <div style="font-weight:600;font-size:0.9rem;">{{ booking.event.date.strftime('%d %b %Y') }}</div>
+            <div style="font-size:0.82rem;color:var(--text-muted);">{{ booking.event.date.strftime('%I:%M %p') }}</div>
+          </div>
+          <div class="col-6">
+            <div style="font-size:0.72rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:0.2rem;"><i class="bi bi-geo-alt me-1" style="color:var(--accent)"></i>Venue</div>
+            <div style="font-weight:600;font-size:0.9rem;">{{ booking.event.venue.name }}</div>
+            <div style="font-size:0.82rem;color:var(--text-muted);">{{ booking.event.venue.city }}</div>
+          </div>
+          <div class="col-6">
+            <div style="font-size:0.72rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:0.2rem;"><i class="bi bi-ticket me-1" style="color:var(--accent2)"></i>Seats</div>
+            <div style="font-weight:700;font-size:1.1rem;color:var(--accent2);">{{ booking.seats_booked }}</div>
+          </div>
+          <div class="col-6">
+            <div style="font-size:0.72rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:0.2rem;"><i class="bi bi-currency-rupee me-1" style="color:{{ color }}"></i>Total</div>
+            <div style="font-weight:700;font-size:1.1rem;color:{{ color }};">
+              {% if booking.total_price() > 0 %}₹{{ booking.total_price() | int }}{% else %}Free{% endif %}
+            </div>
+          </div>
+        </div>
+        <div style="border-top:2px dashed rgba(255,255,255,0.1);margin-bottom:1.2rem;"></div>
+        <div style="text-align:center;">
+          <div style="font-size:0.72rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:0.8rem;">Your Entry QR Code</div>
+          <div style="display:inline-block;background:#1E1E2E;padding:10px;border-radius:12px;border:1px solid var(--border);">
+            <img src="data:image/png;base64,{{ qr_b64 }}" style="width:140px;height:140px;display:block;">
+          </div>
+          <div style="font-size:0.75rem;color:var(--text-muted);margin-top:0.5rem;">Show this at the venue entrance</div>
+        </div>
+      </div>
+      <div style="height:4px;background:linear-gradient(90deg,var(--accent),{{ color }});"></div>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="/dashboard" class="btn btn-primary flex-grow-1 py-2"><i class="bi bi-grid me-2"></i>Dashboard</a>
+      <a href="/" class="btn btn-outline-primary flex-grow-1 py-2"><i class="bi bi-search me-2"></i>More Events</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

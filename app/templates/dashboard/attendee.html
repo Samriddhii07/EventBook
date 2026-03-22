@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% block title %}My Bookings — EventBook{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h2 style="font-family:'Syne',sans-serif;font-weight:800;">
+      <i class="bi bi-ticket-perforated-fill" style="color:var(--primary)"></i> My Bookings
+    </h2>
+    <p class="text-muted mb-0">All your event reservations.</p>
+  </div>
+  <a href="/" class="btn btn-primary"><i class="bi bi-search me-1"></i>Browse Events</a>
+</div>
+
+{% if bookings %}
+<div class="row g-3 mb-5">
+  {% for b in bookings %}
+  {% set colors = {'Music':'#FF4D6D','Tech':'#4CC9F0','Food':'#FFB703','Sports':'#06D6A0','Art':'#9B5DE5','General':'#F15BB5'} %}
+  {% set color = colors.get(b.event.category, '#FF4D6D') %}
+  <div class="col-md-6">
+    <div class="card p-4" style="border-left:3px solid {{ color }};">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <div>
+          <span class="badge-cat" style="font-size:0.7rem;">{{ b.event.category }}</span>
+          <h5 style="font-family:'Syne',sans-serif;font-weight:700;margin-top:0.5rem;margin-bottom:0.3rem;">{{ b.event.title }}</h5>
+        </div>
+        <span class="badge" style="background:{% if b.status == 'confirmed' %}rgba(6,214,160,0.15);color:var(--accent2);border:1px solid var(--accent2){% else %}rgba(136,136,170,0.15);color:var(--text-muted);border:1px solid var(--border){% endif %};border-radius:50px;padding:0.3rem 0.8rem;font-size:0.75rem;">
+          {% if b.status == 'confirmed' %}<i class="bi bi-check-circle me-1"></i>{% else %}<i class="bi bi-x-circle me-1"></i>{% endif %}{{ b.status | capitalize }}
+        </span>
+      </div>
+      <div class="row g-2 mb-3">
+        <div class="col-6"><small class="text-muted"><i class="bi bi-calendar3 me-1" style="color:var(--primary)"></i>{{ b.event.date.strftime('%d %b %Y') }}</small></div>
+        <div class="col-6"><small class="text-muted"><i class="bi bi-geo-alt me-1" style="color:var(--accent)"></i>{{ b.event.venue.name }}</small></div>
+        <div class="col-6"><small class="text-muted"><i class="bi bi-ticket me-1" style="color:var(--accent2)"></i>{{ b.seats_booked }} seat(s)</small></div>
+        <div class="col-6"><small style="font-weight:600;color:{{ color }};">{% if b.total_price() > 0 %}₹{{ b.total_price() | int }}{% else %}Free{% endif %}</small></div>
+      </div>
+      <div class="d-flex justify-content-between align-items-center">
+        <small class="text-muted" style="font-size:0.75rem;">Booked {{ b.booked_at.strftime('%d %b %Y') }}</small>
+        {% if b.status == 'confirmed' and b.event.is_upcoming() %}
+        <form method="POST" action="/bookings/{{ b.id }}/cancel" onsubmit="return confirm('Cancel this booking?')">
+          <button class="btn btn-outline-danger btn-sm"><i class="bi bi-x me-1"></i>Cancel</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="text-center py-5 card p-5 mb-4">
+  <div style="font-size:4rem;margin-bottom:1rem;">🎟</div>
+  <h4 style="font-family:'Syne',sans-serif;">No bookings yet</h4>
+  <p class="text-muted">Discover something amazing!</p>
+  <a href="/" class="btn btn-primary mt-2" style="width:fit-content;margin:0 auto;">Browse Events</a>
+</div>
+{% endif %}
+
+{% if my_waitlist %}
+<h5 style="font-family:'Syne',sans-serif;font-weight:700;margin-bottom:1rem;">
+  <i class="bi bi-list-check me-2" style="color:var(--accent)"></i>My Waitlists
+</h5>
+<div class="row g-3">
+  {% for w in my_waitlist %}
+  <div class="col-md-6">
+    <div class="card p-4" style="border-left:3px solid var(--accent);">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 style="font-family:'Syne',sans-serif;font-weight:700;margin:0;">{{ w.event.title }}</h6>
+        <span style="background:rgba(255,183,3,0.15);color:var(--accent);border:1px solid rgba(255,183,3,0.3);border-radius:50px;padding:0.2rem 0.7rem;font-size:0.78rem;font-weight:700;">#{{ w.position }}</span>
+      </div>
+      <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:0.8rem;">
+        <i class="bi bi-calendar3 me-1"></i>{{ w.event.date.strftime('%d %b %Y') }} &nbsp;
+        <i class="bi bi-ticket me-1"></i>{{ w.seats_requested }} seat(s) requested
+      </p>
+      <form method="POST" action="/waitlist/{{ w.event_id }}/leave">
+        <button class="btn btn-outline-danger btn-sm"><i class="bi bi-x me-1"></i>Leave Waitlist</button>
+      </form>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

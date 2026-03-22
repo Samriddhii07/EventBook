@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+{% block title %}Organizer Dashboard — EventBook{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h2 style="font-family:'Syne',sans-serif;font-weight:800;">
+      <i class="bi bi-speedometer2" style="color:var(--accent)"></i> Dashboard
+    </h2>
+    <p class="text-muted mb-0">Manage your events and track bookings.</p>
+  </div>
+  <a href="/events/create" class="btn btn-primary"><i class="bi bi-plus-circle me-1"></i>New Event</a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="card p-3 text-center" style="border-top:3px solid var(--primary);">
+      <div style="font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;color:var(--primary);">{{ events | length }}</div>
+      <div style="font-size:0.8rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;">Events</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card p-3 text-center" style="border-top:3px solid var(--accent);">
+      <div style="font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;color:var(--accent);">{{ stats | sum(attribute='total_bookings') or 0 }}</div>
+      <div style="font-size:0.8rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;">Bookings</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card p-3 text-center" style="border-top:3px solid var(--accent2);">
+      <div style="font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;color:var(--accent2);">{{ stats | sum(attribute='seats_sold') or 0 }}</div>
+      <div style="font-size:0.8rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;">Seats Sold</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card p-3 text-center" style="border-top:3px solid #9B5DE5;">
+      <div style="font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;color:#9B5DE5;">{{ events | length }}</div>
+      <div style="font-size:0.8rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;">Active</div>
+    </div>
+  </div>
+</div>
+
+<!-- Analytics Chart -->
+<div class="card p-4 mb-4 no-hover">
+  <h5 style="font-family:'Syne',sans-serif;font-weight:700;margin-bottom:1rem;">
+    <i class="bi bi-bar-chart-line me-2" style="color:var(--primary)"></i>Bookings — Last 7 Days
+  </h5>
+  <canvas id="bookingsChart" height="80"></canvas>
+</div>
+
+<!-- Stats Table -->
+<h5 style="font-family:'Syne',sans-serif;font-weight:700;margin-bottom:1rem;">
+  <i class="bi bi-table me-2" style="color:var(--accent)"></i>Event Performance
+</h5>
+<div class="card mb-4" style="overflow:hidden;">
+  <table class="table mb-0">
+    <thead style="background:var(--surface2);">
+      <tr><th>Event</th><th>Bookings</th><th>Seats Sold</th><th>Fill Rate</th></tr>
+    </thead>
+    <tbody>
+      {% for s in stats %}
+      <tr>
+        <td style="font-weight:500;">{{ s.title }}</td>
+        <td><span style="color:var(--accent);font-weight:600;">{{ s.total_bookings or 0 }}</span></td>
+        <td><span style="color:var(--accent2);font-weight:600;">{{ s.seats_sold or 0 }}</span></td>
+        <td>
+          {% set sold = s.seats_sold or 0 %}
+          {% for ev in events %}
+            {% if ev.title == s.title %}
+              {% set pct = ((sold / ev.venue.total_capacity) * 100) | int if ev.venue.total_capacity > 0 else 0 %}
+              <div class="d-flex align-items-center gap-2">
+                <div class="progress flex-grow-1" style="height:6px;">
+                  <div class="progress-bar" style="width:{{ pct }}%;background:var(--primary);"></div>
+                </div>
+                <small style="color:var(--text-muted);min-width:32px;">{{ pct }}%</small>
+              </div>
+            {% endif %}
+          {% endfor %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h5 style="font-family:'Syne',sans-serif;font-weight:700;margin-bottom:1rem;">
+  <i class="bi bi-calendar-event-fill me-2" style="color:var(--primary)"></i>My Events
+</h5>
+<div class="row g-3">
+  {% for event in events %}
+  {% set colors = {'Music':'#FF4D6D','Tech':'#4CC9F0','Food':'#FFB703','Sports':'#06D6A0','Art':'#9B5DE5','General':'#F15BB5'} %}
+  {% set color = colors.get(event.category, '#FF4D6D') %}
+  <div class="col-md-4">
+    <div class="card p-3" style="border-left:3px solid {{ color }};">
+      <span class="badge-cat" style="font-size:0.7rem;margin-bottom:0.5rem;display:inline-block;">{{ event.category }}</span>
+      <h6 style="font-family:'Syne',sans-serif;font-weight:700;">{{ event.title }}</h6>
+      <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:0.8rem;">
+        <i class="bi bi-calendar3 me-1"></i>{{ event.date.strftime('%d %b %Y') }} &nbsp;
+        <i class="bi bi-people me-1"></i>{{ event.available_seats }} left
+      </p>
+      <div class="d-flex gap-2">
+        <a href="/events/{{ event.id }}" class="btn btn-outline-primary btn-sm flex-grow-1"><i class="bi bi-eye me-1"></i>View</a>
+        <form method="POST" action="/events/{{ event.id }}/delete" onsubmit="return confirm('Delete this event?')">
+          <button class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i></button>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="col-12 text-center py-4 card p-4">
+    <p class="text-muted mb-2">No events yet.</p>
+    <a href="/events/create" class="btn btn-primary" style="width:fit-content;margin:0 auto;">Create your first event</a>
+  </div>
+  {% endfor %}
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+new Chart(document.getElementById('bookingsChart').getContext('2d'), {
+  type: 'bar',
+  data: {
+    labels: {{ chart_labels | tojson }},
+    datasets: [{
+      label: 'Bookings',
+      data: {{ chart_data | tojson }},
+      backgroundColor: 'rgba(255,77,109,0.25)',
+      borderColor: '#FF4D6D',
+      borderWidth: 2,
+      borderRadius: 6,
+      hoverBackgroundColor: 'rgba(255,77,109,0.5)',
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#8888AA' } },
+      y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#8888AA', stepSize: 1 }, beginAtZero: true }
+    }
+  }
+});
+</script>
+{% endblock %}

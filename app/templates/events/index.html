@@ -1,0 +1,154 @@
+{% extends 'base.html' %}
+{% block title %}Browse Events — EventBook{% endblock %}
+{% block content %}
+
+<div class="page-hero rounded-3 mb-4 px-4" style="margin:0 -12px;">
+  <div class="container position-relative" style="z-index:1">
+    <div class="row align-items-center">
+      <div class="col-md-7">
+        <p style="color:var(--primary);font-weight:600;font-size:0.85rem;letter-spacing:2px;text-transform:uppercase;margin-bottom:0.5rem;">
+          <i class="bi bi-lightning-fill me-1"></i> Live & Upcoming
+        </p>
+        <h1 class="hover-glow" style="font-size:2.8rem;font-weight:800;line-height:1.1;margin-bottom:1rem;transition:var(--transition);">
+          Discover <span style="color:var(--primary)">Amazing</span><br>Events Near You
+        </h1>
+        <p class="text-muted">Concerts, workshops, food fests, and more — all in one place.</p>
+      </div>
+      <div class="col-md-5 text-end d-none d-md-block">
+        <div style="font-size:6rem;opacity:0.15;">🎉</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Mood Filter -->
+<div class="mb-3">
+  <p style="font-size:0.8rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:0.6rem;">
+    <i class="bi bi-emoji-smile me-1"></i> What's your vibe?
+  </p>
+  <div class="d-flex flex-wrap gap-2">
+    {% set moods = [('hype','🔥','Hype'),('chill','😌','Chill'),('learn','🧠','Learn'),('foodie','🍕','Foodie'),('social','🤝','Social'),('creative','🎨','Creative')] %}
+    <a href="/" class="mood-btn {% if not mood %}active{% endif %}">✨ All</a>
+    {% for m_id, m_emoji, m_label in moods %}
+    <a href="/?mood={{ m_id }}" class="mood-btn {% if mood == m_id %}active{% endif %}">{{ m_emoji }} {{ m_label }}</a>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Search -->
+<form method="GET" class="mb-4">
+  {% if mood %}<input type="hidden" name="mood" value="{{ mood }}">{% endif %}
+  <div class="card p-3 no-hover">
+    <div class="row g-2 align-items-center">
+      <div class="col-md-6">
+        <div style="position:relative;">
+          <i class="bi bi-search" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-muted);pointer-events:none;"></i>
+          <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="Search events..." style="padding-left:2.2rem;">
+        </div>
+      </div>
+      <div class="col-md-4">
+        <select name="category" class="form-select">
+          <option value="">🗂 All Categories</option>
+          {% for c in categories %}
+            <option value="{{ c[0] }}">{{ c[0] }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <button type="submit" class="btn btn-primary w-100"><i class="bi bi-search me-1"></i>Search</button>
+      </div>
+    </div>
+  </div>
+</form>
+
+{% if current_user.is_authenticated and current_user.is_organizer() %}
+<div class="mb-3 text-end">
+  <a href="/events/create" class="btn btn-primary"><i class="bi bi-plus-circle me-1"></i> Create Event</a>
+</div>
+{% endif %}
+
+<!-- Recently Viewed -->
+{% if recently_viewed %}
+<div class="mb-4">
+  <p style="font-size:0.8rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:0.8rem;">
+    <i class="bi bi-clock-history me-1"></i> Recently Viewed
+  </p>
+  <div class="d-flex gap-3 flex-wrap">
+    {% for ev in recently_viewed %}
+    {% set colors = {'Music':'#FF4D6D','Tech':'#4CC9F0','Food':'#FFB703','Sports':'#06D6A0','Art':'#9B5DE5','General':'#F15BB5'} %}
+    {% set rc = colors.get(ev.category, '#FF4D6D') %}
+    <a href="/events/{{ ev.id }}" style="text-decoration:none;">
+      <div style="background:var(--surface);border:1px solid var(--border);border-left:3px solid {{ rc }};border-radius:10px;padding:0.6rem 1rem;transition:var(--transition);min-width:160px;">
+        <div style="font-size:0.82rem;font-weight:600;color:var(--text);">{{ ev.title[:28] }}{% if ev.title|length > 28 %}…{% endif %}</div>
+        <div style="font-size:0.75rem;color:var(--text-muted);">{{ ev.date.strftime('%d %b') }}</div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<!-- Event Cards -->
+<div class="row g-4">
+  {% for event in events %}
+  {% set colors = {'Music':'#FF4D6D','Tech':'#4CC9F0','Food':'#FFB703','Sports':'#06D6A0','Art':'#9B5DE5','General':'#F15BB5'} %}
+  {% set color = colors.get(event.category, '#FF4D6D') %}
+  <div class="col-md-4">
+    <div class="card h-100" style="overflow:hidden;cursor:pointer;" onclick="window.location='/events/{{ event.id }}'">
+      <div style="height:5px;background:{{ color }};transition:height 0.25s ease;" class="color-strip"></div>
+      <div class="card-body p-4">
+        <div class="d-flex justify-content-between align-items-start mb-3">
+          <span class="badge-cat">{{ event.category }}</span>
+          <span style="font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:700;color:{{ color }};">
+            {% if event.price and event.price > 0 %}₹{{ event.price | int if event.price == (event.price | int) else event.price }}{% else %}Free{% endif %}
+          </span>
+        </div>
+        <h5 class="hover-text" style="font-family:'Syne',sans-serif;font-weight:700;margin-bottom:0.8rem;line-height:1.3;transition:var(--transition);">{{ event.title }}</h5>
+        <p style="color:var(--text-muted);font-size:0.88rem;display:flex;align-items:center;gap:0.4rem;margin-bottom:0.4rem;">
+          <i class="bi bi-calendar3" style="color:var(--primary)"></i>{{ event.date.strftime('%d %b %Y · %I:%M %p') }}
+        </p>
+        <p style="color:var(--text-muted);font-size:0.88rem;display:flex;align-items:center;gap:0.4rem;margin-bottom:1rem;">
+          <i class="bi bi-geo-alt-fill" style="color:var(--accent)"></i>{{ event.venue.name }}, {{ event.venue.city }}
+        </p>
+        <p style="color:var(--text-muted);font-size:0.88rem;margin-bottom:1rem;">{{ event.description[:90] }}…</p>
+        <div class="d-flex align-items-center gap-2">
+          <span style="font-size:0.82rem;color:var(--accent2);font-weight:600;">
+            <i class="bi bi-people-fill me-1"></i>{{ event.available_seats }} left
+          </span>
+          {% if event.available_seats == 0 %}
+          <span style="font-size:0.78rem;color:var(--accent);font-weight:600;"><i class="bi bi-list-check me-1"></i>Waitlist open</span>
+          {% endif %}
+        </div>
+      </div>
+      <div class="card-footer" style="background:transparent;border-top:1px solid var(--border);padding:1rem 1.2rem;">
+        <a href="/events/{{ event.id }}" class="btn btn-primary w-100" onclick="event.stopPropagation()">
+          View Details <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="col-12 text-center py-5">
+    <div style="font-size:4rem;margin-bottom:1rem;">🔍</div>
+    <h4 style="font-family:'Syne',sans-serif;">No events found</h4>
+    <p class="text-muted">Try a different mood or search term!</p>
+  </div>
+  {% endfor %}
+</div>
+
+<style>
+  .mood-btn {
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--text-muted); border-radius: 50px;
+    padding: 0.4rem 1rem; font-size: 0.85rem; font-weight: 500;
+    text-decoration: none; transition: var(--transition);
+  }
+  .mood-btn:hover, .mood-btn.active {
+    background: var(--primary); border-color: var(--primary);
+    color: white; transform: translateY(-2px);
+    box-shadow: 0 4px 14px rgba(255,77,109,0.35);
+  }
+  .card:hover .color-strip { height: 8px; }
+  .card:hover h5.hover-text { color: var(--primary); }
+</style>
+{% endblock %}
